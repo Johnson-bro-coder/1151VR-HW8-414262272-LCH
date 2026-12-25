@@ -111,9 +111,10 @@ public static class HW8SceneBuilder
                 importer.spriteImportMode = SpriteImportMode.Single;
                 changed = true;
             }
-            if (!Mathf.Approximately(importer.spritePixelsPerUnit, 100f))
+            float targetPpu = assetPath.EndsWith("/cloud.png") ? 170f : 100f;
+            if (!Mathf.Approximately(importer.spritePixelsPerUnit, targetPpu))
             {
-                importer.spritePixelsPerUnit = 100f;
+                importer.spritePixelsPerUnit = targetPpu;
                 changed = true;
             }
             if (!importer.alphaIsTransparency)
@@ -220,10 +221,15 @@ public static class HW8SceneBuilder
         sr.sprite = cloudSprite;
         sr.sortingOrder = 0;
 
-        // 雲朵平台物理設定：BoxCollider2D + Kinematic Rigidbody2D（固定不動且可讓玩家穩固踩踏）
+        // 雲朵平台物理設定：BoxCollider2D + PlatformEffector2D（單向平台，可由下往上穿過、上方穩固踩踏）+ Kinematic Rigidbody2D
         BoxCollider2D box = cloud.AddComponent<BoxCollider2D>();
-        box.offset = new Vector2(0f, -0.05f);
-        box.size = new Vector2(1.9f, 0.48f);
+        box.offset = new Vector2(0f, -0.02f);
+        box.size = new Vector2(1.35f, 0.34f);
+        box.usedByEffector = true;
+
+        PlatformEffector2D effector = cloud.AddComponent<PlatformEffector2D>();
+        effector.useOneWay = true;
+        effector.surfaceArc = 160f;
 
         Rigidbody2D rb = cloud.AddComponent<Rigidbody2D>();
         rb.bodyType = RigidbodyType2D.Kinematic;
@@ -262,12 +268,12 @@ public static class HW8SceneBuilder
         SpriteRenderer bgSr = bgObj.AddComponent<SpriteRenderer>();
         bgSr.sprite = bgSprite;
         bgSr.sortingOrder = -10;
-        bgObj.transform.position = new Vector3(0f, 6.5f, 0f);
-        bgObj.transform.localScale = new Vector3(3.2f, 3.0f, 1f);
+        bgObj.transform.position = new Vector3(0f, 7.5f, 0f);
+        bgObj.transform.localScale = new Vector3(3.2f, 3.4f, 1f);
 
-        // 玩家角色 cat（Rigidbody2D GravityScale=3 + CircleCollider2D + BoxCollider2D + Animator + PlayerController）
+        // 玩家角色 cat（依簡報 Fig.6-66 置於 (-0.2, 0.2, 0) 中央雲朵上方）
         GameObject catObj = new GameObject("cat");
-        catObj.transform.position = new Vector3(0f, -2.5f, 0f);
+        catObj.transform.position = new Vector3(-0.2f, 0.2f, 0f);
         SpriteRenderer catSr = catObj.AddComponent<SpriteRenderer>();
         catSr.sprite = catSprite;
         catSr.sortingOrder = 10;
@@ -290,40 +296,49 @@ public static class HW8SceneBuilder
         catAnim.runtimeAnimatorController = catController;
 
         PlayerController playerCtrl = catObj.AddComponent<PlayerController>();
-        playerCtrl.jumpForce = 680.0f;
-        playerCtrl.walkForce = 30.0f;
-        playerCtrl.maxWalkSpeed = 2.0f;
+        playerCtrl.jumpForce = 14.5f;
+        playerCtrl.walkForce = 45.0f;
+        playerCtrl.maxWalkSpeed = 3.2f;
 
         camCtrl.player = catObj;
 
-        // 雲朵平台關卡配置（由起點一路向上跳躍至終點旗）
-        Vector3[] cloudPositions =
+        // 雲朵平台關卡配置（完全對照簡報 CH09 頁 97 Fig.6-66 座標與縮放）
+        (Vector3 pos, Vector3 scale)[] cloudLayout =
         {
-            new Vector3(0.0f, -3.5f, 0f),   // 起始平台
-            new Vector3(-1.6f, -1.6f, 0f),
-            new Vector3(1.5f, 0.3f, 0f),
-            new Vector3(-1.3f, 2.2f, 0f),
-            new Vector3(1.6f, 4.1f, 0f),
-            new Vector3(0.0f, 6.0f, 0f),
-            new Vector3(-1.8f, 7.9f, 0f),
-            new Vector3(1.4f, 9.8f, 0f),
-            new Vector3(-1.2f, 11.7f, 0f),
-            new Vector3(1.5f, 13.6f, 0f),
-            new Vector3(0.0f, 15.5f, 0f)    // 終點平台
+            // 底部安全雲朵地板（三朵並排）
+            (new Vector3(-1.8f, -5.1f, 0f), new Vector3(1.2f, 1f, 1f)),
+            (new Vector3( 0.0f, -5.1f, 0f), new Vector3(1.2f, 1f, 1f)),
+            (new Vector3( 1.8f, -5.1f, 0f), new Vector3(1.2f, 1f, 1f)),
+            // 攀升雲朵階梯
+            (new Vector3(-2.0f, -2.8f, 0f), new Vector3(1.0f, 1f, 1f)),
+            (new Vector3( 2.1f, -2.1f, 0f), new Vector3(1.0f, 1f, 1f)),
+            (new Vector3(-0.2f, -0.7f, 0f), new Vector3(1.0f, 1f, 1f)),
+            (new Vector3(-1.8f,  1.8f, 0f), new Vector3(1.0f, 1f, 1f)),
+            (new Vector3( 1.7f,  2.5f, 0f), new Vector3(1.0f, 1f, 1f)),
+            (new Vector3(-0.1f,  4.2f, 0f), new Vector3(1.0f, 1f, 1f)),
+            (new Vector3( 2.2f,  6.4f, 0f), new Vector3(1.0f, 1f, 1f)),
+            (new Vector3(-2.1f,  7.7f, 0f), new Vector3(1.0f, 1f, 1f)),
+            (new Vector3( 1.2f,  9.0f, 0f), new Vector3(0.9f, 1f, 1f)),
+            (new Vector3(-1.0f, 11.0f, 0f), new Vector3(0.8f, 1f, 1f)),
+            (new Vector3(-2.0f, 13.0f, 0f), new Vector3(0.7f, 1f, 1f)),
+            (new Vector3( 1.4f, 13.2f, 0f), new Vector3(1.0f, 1f, 1f)),
+            (new Vector3(-1.1f, 15.5f, 0f), new Vector3(0.6f, 1f, 1f)),
+            (new Vector3( 1.0f, 16.6f, 0f), new Vector3(1.0f, 1f, 1f))  // 終點平台
         };
 
         GameObject cloudsRoot = new GameObject("Clouds");
-        for (int i = 0; i < cloudPositions.Length; i++)
+        for (int i = 0; i < cloudLayout.Length; i++)
         {
             GameObject c = (GameObject)PrefabUtility.InstantiatePrefab(cloudPrefab);
-            c.name = i == 0 ? "cloud_start" : (i == cloudPositions.Length - 1 ? "cloud_goal" : $"cloud_{i}");
+            c.name = i < 3 ? $"cloud_floor_{i + 1}" : (i == cloudLayout.Length - 1 ? "cloud_goal" : $"cloud_{i - 2}");
             c.transform.SetParent(cloudsRoot.transform, false);
-            c.transform.position = cloudPositions[i];
+            c.transform.position = cloudLayout[i].pos;
+            c.transform.localScale = cloudLayout[i].scale;
         }
 
-        // 終點旗 flag（設定 Is Trigger）
+        // 終點旗 flag（對照簡報頁 98 Fig.6-67 座標，設定 Is Trigger）
         GameObject flagObj = new GameObject("flag");
-        flagObj.transform.position = new Vector3(0.2f, 16.5f, 0f);
+        flagObj.transform.position = new Vector3(0.9f, 17.4f, 0f);
         SpriteRenderer flagSr = flagObj.AddComponent<SpriteRenderer>();
         flagSr.sprite = flagSprite;
         flagSr.sortingOrder = 5;

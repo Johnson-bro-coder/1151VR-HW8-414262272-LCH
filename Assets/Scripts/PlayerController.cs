@@ -6,9 +6,9 @@ public class PlayerController : MonoBehaviour
     private Rigidbody2D rigid2D;
     private Animator animator;
 
-    public float jumpForce = 680.0f;
-    public float walkForce = 30.0f;
-    public float maxWalkSpeed = 2.0f;
+    public float jumpForce = 14.5f;
+    public float walkForce = 45.0f;
+    public float maxWalkSpeed = 3.2f;
 
     private void Start()
     {
@@ -26,7 +26,7 @@ public class PlayerController : MonoBehaviour
             {
                 this.animator.SetTrigger("JumpTrigger");
             }
-            this.rigid2D.AddForce(transform.up * this.jumpForce);
+            this.rigid2D.AddForce(transform.up * this.jumpForce, ForceMode2D.Impulse);
         }
 
         // 左右移動（支援方向鍵與 A / D）

@@ -9,7 +9,11 @@
 
 ## 一、專案截圖
 
-> （待於 Unity 執行遊戲後補上 GameScene / ClearScene 實機截圖）
+![遊戲開始畫面（GameScene、貓咪角色與雲朵平台配置）](Docs/gameplay_start.jpg)
+
+![攀升至高空終點旗畫面（Camera 跟隨角色上升、雲朵階梯與終點旗）](Docs/gameplay_goal.jpg)
+
+![過關畫面（ClearScene、點擊畫面回到遊戲場景）](Docs/clear_scene.png)
 
 ---
 
@@ -21,7 +25,7 @@
 
 ## 三、YouTube 演示影片
 
-- **YouTube 演示影片**: （待錄製並上傳後補上連結）
+- **YouTube 演示影片**: https://youtu.be/S01eLD2eI4c
 
 ---
 
@@ -45,18 +49,18 @@
   - **Rigidbody2D 設定**：`Body Type = Dynamic`、`Gravity Scale = 3`（依教材建議增加沉重感與跳躍手感）、`Constraints` 勾選 `Freeze Rotation Z` 避免角色翻倒。
   - **組合 Collider 設定（依 CH09 頁 39~44）**：腳底使用 `CircleCollider2D`（`Offset = (0, -0.34)`、`Radius = 0.18`）避免卡在雲朵邊緣，身體使用 `BoxCollider2D`（`Offset = (0, 0.05)`、`Size = (0.38, 0.56)`）。
 - **雲朵平台 Prefab (`Assets/Prefabs/cloudPrefab.prefab`)**：
-  - 掛載 `SpriteRenderer`、`BoxCollider2D`（`Offset = (0, -0.05)`、`Size = (1.9, 0.48)`）與 `Rigidbody2D`（`Body Type = Kinematic`、`Gravity Scale = 0`、`Freeze All`），使雲朵固定於空中並穩固承接玩家踩踏與起跳。
-  - 場景中自起始平台 `y = -3.5` 至終點平台 `y = 15.5` 配置 11 座交錯雲朵階梯。
+  - 掛載 `SpriteRenderer`、`BoxCollider2D`（`Offset = (0, -0.02)`、`Size = (1.35, 0.34)`、`Used By Effector = true`）、`PlatformEffector2D`（單向穿透平台，可由下往上起跳穿過、上方穩固踩踏）與 `Rigidbody2D`（`Body Type = Kinematic`、`Gravity Scale = 0`、`Freeze All`）。
+  - 場景中完全依簡報 CH09 頁 97（Fig. 6-66）配置 17 座雲朵（底部 3 朵安全地板 `y = -5.1` + 14 朵交錯攀升雲朵至 `y = 16.6`）。
 - **終點旗 (`flag`)**：
-  - 置於最高雲朵上方 `(0.2, 16.5, 0)`，掛載 `BoxCollider2D` 並勾選 **`Is Trigger`**，讓玩家觸碰即觸發過關事件。
+  - 依簡報頁 98（Fig. 6-67）置於最高雲朵上方 `(0.9, 17.4, 0)`，掛載 `BoxCollider2D` 並勾選 **`Is Trigger`**，讓玩家觸碰即觸發過關事件。
 
 ---
 
 ### 3. 角色控制器 (`PlayerController.cs`)
 - **物理跳躍（防止空中連跳）**：
-  - 偵測 `Space` 鍵且垂直速度 `Mathf.Abs(rigid2D.linearVelocity.y) < 0.01f` 時，以 `rigid2D.AddForce(transform.up * jumpForce)`（`jumpForce = 680f`）施力向上跳躍，並觸發 `JumpTrigger` 播放跳躍動畫。
+  - 偵測 `Space` 鍵且垂直速度 `Mathf.Abs(rigid2D.linearVelocity.y) < 0.01f` 時，以 `rigid2D.AddForce(transform.up * jumpForce, ForceMode2D.Impulse)`（`jumpForce = 14.5f`）施加與幀率無關的瞬間跳躍推力，並觸發 `JumpTrigger` 播放跳躍動畫。
 - **左右移動與角色翻轉**：
-  - 支援 `←` / `→` 方向鍵（及 `A` / `D`），在水平速度小於 `maxWalkSpeed = 2.0f` 時施加 `walkForce = 30.0f` 的橫向力。
+  - 支援 `←` / `→` 方向鍵（及 `A` / `D`），在水平速度小於 `maxWalkSpeed = 3.2f` 時施加 `walkForce = 45.0f` 的橫向力。
   - 依行進方向設定 `transform.localScale = new Vector3(key, 1f, 1f)`（`±1`）翻轉面向。
 - **動畫速度連動與掉落重置**：
   - 於地面移動時依水平速度動態調整 `animator.speed = speedx / 2.0f`（靜止時停在待機動作、加速時加快步伐）。
